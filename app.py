@@ -1,3 +1,4 @@
+from langsmith import traceable
 import streamlit as st
 from langchain_community.vectorstores import FAISS
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -62,12 +63,17 @@ def format_docs(docs):
 
 question = st.chat_input("Ask an HR policy question...")
 
-if question:
-    st.chat_message("user").write(question)
+@traceable(name="hr_helpdesk_query")
+def answer_question(question):
     docs = retriever.invoke(question)
     answer = (prompt | llm | StrOutputParser()).invoke(
         {"context": format_docs(docs), "question": question}
     )
+    return answer, docs
+
+if question:
+    st.chat_message("user").write(question)
+    answer, docs = answer_question(question)
     with st.chat_message("assistant"):
         st.write(answer)
         with st.expander("Sources"):
